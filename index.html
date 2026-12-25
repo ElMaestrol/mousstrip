@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mousstrip</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-title" content="Mousstrip">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4a1fb8">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px 24px calc(28px + env(safe-area-inset-bottom)); color: #fff; font: 17px/1.45 -apple-system, 'Segoe UI', sans-serif; background: linear-gradient(#4a1fb8, #ff4f8b 34%, #ffb340 54%, #141a55 54%); }
+  main { width: 100%; max-width: 440px; margin: 0 auto; }
+  img { width: 112px; height: 112px; border-radius: 25px; display: block; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(10,8,50,.45); }
+  h1 { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1; margin-bottom: 12px; }
+  .carte { background: #141a55; border-radius: 16px; padding: 20px; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  input { width: 100%; height: 52px; border: 0; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 16px; }
+  .b { display: block; width: 100%; min-height: 54px; margin-top: 12px; border: 0; border-radius: 10px; background: #ffb340; color: #141a55; font: inherit; font-weight: 700; text-align: center; text-decoration: none; line-height: 54px; cursor: pointer; }
+  p + p { margin-top: 10px; } #erreur { color: #ffd0dc; margin-top: 10px; } [hidden] { display: none !important; }
+  button.lien { background: none; border: 0; color: #fff; font: inherit; font-size: 15px; text-decoration: underline; padding: 14px 0 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="apple-touch-icon.png" alt="">
+  <h1>Mousstrip</h1>
+  <form class="carte" id="saisie" hidden>
+    <label for="adresse">Colle l'adresse de ton appli</label>
+    <input id="adresse" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+    <p id="erreur" role="alert"></p>
+    <button class="b">Continuer</button>
+  </form>
+  <div class="carte" id="pret" hidden>
+    <p><b>iPhone :</b> bouton Partager, puis « Sur l'écran d'accueil ».</p>
+    <p><b>Windows :</b> dans Chrome ou Edge, menu, puis « Installer ».</p>
+    <a class="b" id="ouvrir">Ouvrir Mousstrip</a>
+    <button class="lien" id="changer" type="button">Changer d'adresse</button>
+  </div>
+</main>
+<script>
+/* L'adresse de l'appli n'est écrite nulle part dans cette page. Elle reste sur l'appareil : dans sa mémoire et après le # du raccourci, une partie jamais envoyée au serveur. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function valide(a) { a = String(a || '').trim(); return /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]{20,}\/exec$/.test(a) ? a : ''; }
+  function lire() { var a = ''; try { a = valide(decodeURIComponent(location.hash.slice(1))) || valide(localStorage.getItem('mousstrip-adresse')); } catch (e) { /* mémoire bloquée */ } return a; }
+  function montrer() {
+    var a = lire(); $('pret').hidden = !a; $('saisie').hidden = !!a; if (!a) return;
+    try { localStorage.setItem('mousstrip-adresse', a); } catch (e) { /* le # suffit */ }
+    if (location.hash.slice(1) !== encodeURIComponent(a)) history.replaceState(null, '', '#' + encodeURIComponent(a));
+    $('ouvrir').href = a;
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace(a); // ouverte depuis l'icône : on va droit à l'appli
+  }
+  $('saisie').addEventListener('submit', function (e) {
+    e.preventDefault(); var a = valide($('adresse').value);
+    if (!a) { $('erreur').textContent = "Cette adresse n'est pas la bonne. Elle commence par https://script.google.com et finit par /exec."; return; }
+    $('erreur').textContent = ''; location.hash = encodeURIComponent(a); montrer();
+  });
+  $('changer').addEventListener('click', function () { try { localStorage.removeItem('mousstrip-adresse'); } catch (e) { /* rien à retirer */ } history.replaceState(null, '', location.pathname); montrer(); $('adresse').focus(); });
+  // L'iPhone garde l'adresse complète de la page dans l'icône ; ailleurs, le manifest permet d'installer l'appli.
+  if (!('standalone' in navigator)) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
+  montrer();
+})();
+</script>
+</body>
+</html>
