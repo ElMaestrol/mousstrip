@@ -24,6 +24,9 @@
   .b { display: block; width: 100%; min-height: 54px; margin-top: 12px; border: 0; border-radius: 10px; background: #ffb340; color: #141a55; font: inherit; font-weight: 700; text-align: center; text-decoration: none; line-height: 54px; cursor: pointer; }
   p + p { margin-top: 10px; } #erreur { color: #ffd0dc; margin-top: 10px; } [hidden] { display: none !important; }
   button.lien { background: none; border: 0; color: #fff; font: inherit; font-size: 15px; text-decoration: underline; padding: 14px 0 0; cursor: pointer; }
+  .avant { display: flex; gap: 14px; align-items: center; background: #fff; color: #141a55; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; line-height: 1.35; } .avant svg { flex: none; width: 44px; height: 44px; } .avant b { display: block; }
+  ol { list-style: none; padding: 0; } ol li { display: flex; gap: 16px; align-items: center; } li + li { margin-top: 14px; } li svg { flex: none; width: 92px; height: 74px; border-radius: 10px; background: #e9ebfb; } li b { display: block; } li span { font-size: 16px; }
+  .clair { background: none; border: 2px solid #fff; color: #fff; line-height: 50px; } h2 { font-size: 20px; margin: 4px 0 14px; } #ouvrir { margin-top: 20px; } #installer { margin: 0 0 12px; }
   :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 </style>
 </head>
@@ -32,22 +35,49 @@
   <img src="apple-touch-icon.png" alt="">
   <h1>Mousstrip</h1>
   <form class="carte" id="saisie" hidden>
-    <label for="adresse">Colle l'adresse de ton appli</label>
+    <label for="adresse" id="t-colle"></label>
     <input id="adresse" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required>
     <p id="erreur" role="alert"></p>
-    <button class="b">Continuer</button>
+    <button class="b" id="t-continuer"></button>
   </form>
   <div class="carte" id="pret" hidden>
-    <p><b>iPhone :</b> bouton Partager, puis « Sur l'écran d'accueil ».</p>
-    <p><b>Windows :</b> dans Chrome ou Edge, menu, puis « Installer ».</p>
-    <a class="b" id="ouvrir">Ouvrir Mousstrip</a>
-    <button class="lien" id="changer" type="button">Changer d'adresse</button>
+    <div class="avant">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><rect x="3" y="9" width="32" height="32" rx="8" fill="#ff4f8b"/><path d="M10 31l7-10 5 6 3-4 5 8z" fill="#fff"/><circle cx="34" cy="11" r="9" fill="#141a55"/><path d="M29.5 11h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+      <p id="t-avant"></p>
+    </div>
+    <div id="iphone" hidden>
+      <h2 id="t-iphone"></h2>
+      <ol>
+        <li><svg viewBox="0 0 92 74" aria-hidden="true"><rect y="46" width="92" height="28" fill="#c9cdf3"/><path d="M46 57V29M38 36l8-8 8 8" fill="none" stroke="#4a1fb8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M37 43h-5v22h28V43h-5" fill="none" stroke="#4a1fb8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="t-1"></span></li>
+        <li><svg viewBox="0 0 92 74" aria-hidden="true"><rect x="8" y="10" width="76" height="14" rx="4" fill="#c9cdf3"/><rect x="8" y="29" width="76" height="18" rx="4" fill="#fff" stroke="#4a1fb8" stroke-width="3"/><path d="M15 38h28" stroke="#141a55" stroke-width="4" stroke-linecap="round"/><rect x="66" y="32" width="12" height="12" rx="3" fill="none" stroke="#141a55" stroke-width="2"/><path d="M72 35v6M69 38h6" stroke="#141a55" stroke-width="2"/><rect x="8" y="52" width="76" height="14" rx="4" fill="#c9cdf3"/></svg><span id="t-2"></span></li>
+        <li><svg viewBox="0 0 92 74" aria-hidden="true"><rect x="52" y="8" width="34" height="16" rx="8" fill="#4a1fb8"/><path d="M60 16h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/><image href="icone-192.png" x="10" y="26" width="38" height="38"/><path d="M56 40h26M56 51h16" stroke="#a9aee6" stroke-width="4" stroke-linecap="round"/></svg><span id="t-3"></span></li>
+      </ol>
+    </div>
+    <div id="autre" hidden>
+      <button class="b" id="installer" type="button" hidden></button>
+      <p id="t-autre"></p>
+    </div>
+    <a class="b" id="ouvrir"></a>
+    <button class="lien" id="changer" type="button"></button>
   </div>
 </main>
 <script>
 /* L'adresse de l'appli n'est écrite nulle part dans cette page. Elle reste sur l'appareil : dans sa mémoire et après le # du raccourci, une partie jamais envoyée au serveur. */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
+  var IT = /^it\b/i.test(navigator.language || ''), IPHONE = 'standalone' in navigator, invite = null;
+  var T = IT ? {
+    colle: "Incolla l'indirizzo della tua app", continuer: 'Continua', erreur: "Questo indirizzo non è quello giusto. Comincia con https://script.google.com e finisce con /exec.",
+    avant: ['Elimina prima la vecchia icona', IPHONE ? "Tienila premuta, poi «Elimina…». Non perdi niente: i tuoi dati sono nel tuo account Google." : "Apri la vecchia app, menu ⋮, poi «Disinstalla». Non perdi niente: i tuoi dati sono nel tuo account Google."],
+    iphone: "Aggiungi l'icona", un: ['Tocca Condividi', 'Non lo vedi? Tocca prima •••.'], deux: ['Tocca «Aggiungi alla schermata Home»', 'Scorri la lista verso il basso.'], trois: ['Tocca «Aggiungi»', "Poi apri Mousstrip dalla nuova icona."],
+    installer: 'Installa Mousstrip', pret: "Un clic, e l'icona arriva accanto alle altre app.", sans: 'In Chrome o Edge: menu, poi «Installa». Se vedi «Apri in Mousstrip», è già installata.', fait: 'Installata. Apri Mousstrip dalla sua icona.', ouvrir: 'Apri Mousstrip', changer: 'Cambia indirizzo'
+  } : {
+    colle: "Colle l'adresse de ton appli", continuer: 'Continuer', erreur: "Cette adresse n'est pas la bonne. Elle commence par https://script.google.com et finit par /exec.",
+    avant: ["Supprime d'abord l'ancienne icône", IPHONE ? "Reste appuyé dessus, puis « Supprimer… ». Tu ne perds rien : tes données sont dans ton compte Google." : "Ouvre l'ancienne appli, menu ⋮, puis « Désinstaller ». Tu ne perds rien : tes données sont dans ton compte Google."],
+    iphone: "Ajoute l'icône", un: ['Touche Partager', "Tu ne le vois pas ? Touche d'abord •••."], deux: ["Touche « Sur l'écran d'accueil »", 'Fais défiler la liste vers le bas.'], trois: ['Touche « Ajouter »', 'Puis ouvre Mousstrip depuis la nouvelle icône.'],
+    installer: 'Installer Mousstrip', pret: "Un clic, et l'icône arrive à côté de tes autres applis.", sans: 'Dans Chrome ou Edge : menu, puis « Installer ». Si tu vois « Ouvrir dans Mousstrip », elle est déjà installée.', fait: 'Installée. Ouvre Mousstrip depuis son icône.', ouvrir: 'Ouvrir Mousstrip', changer: "Changer d'adresse"
+  };
+  function ecrire(id, t) { var e = $(id); e.textContent = ''; t = JSON.parse(JSON.stringify(t).replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1')); if (typeof t === 'string') { e.textContent = t; return; } var b = document.createElement('b'); b.textContent = t[0]; e.appendChild(b); e.appendChild(document.createTextNode(t[1])); }
   function valide(a) { a = String(a || '').trim(); return /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]{20,}\/exec$/.test(a) ? a : ''; }
   function lire() { var a = ''; try { a = valide(decodeURIComponent(location.hash.slice(1))) || valide(localStorage.getItem('mousstrip-adresse')); } catch (e) { /* mémoire bloquée */ } return a; }
   function montrer() {
@@ -59,12 +89,20 @@
   }
   $('saisie').addEventListener('submit', function (e) {
     e.preventDefault(); var a = valide($('adresse').value);
-    if (!a) { $('erreur').textContent = "Cette adresse n'est pas la bonne. Elle commence par https://script.google.com et finit par /exec."; return; }
+    if (!a) { $('erreur').textContent = T.erreur; return; }
     $('erreur').textContent = ''; location.hash = encodeURIComponent(a); montrer();
   });
   $('changer').addEventListener('click', function () { try { localStorage.removeItem('mousstrip-adresse'); } catch (e) { /* rien à retirer */ } history.replaceState(null, '', location.pathname); montrer(); $('adresse').focus(); });
   // L'iPhone garde l'adresse complète de la page dans l'icône ; ailleurs, le manifest permet d'installer l'appli.
-  if (!('standalone' in navigator)) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
+  if (!IPHONE) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l); }
+  // Le vrai bouton : Chrome et Edge préviennent quand l'installation est possible. Sinon, le chemin par le menu reste écrit.
+  function installation(fait) { $('installer').hidden = !invite; ecrire('t-autre', fait ? T.fait : invite ? T.pret : T.sans); $('ouvrir').classList.toggle('clair', !!invite); }
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; installation(); });
+  addEventListener('appinstalled', function () { invite = null; installation(true); });
+  $('installer').addEventListener('click', function () { var i = invite; if (!i) return; invite = null; i.prompt(); i.userChoice.then(function (c) { installation(c.outcome === 'accepted'); }); });
+  if (IT) document.documentElement.lang = 'it';
+  [['t-colle', T.colle], ['t-continuer', T.continuer], ['t-avant', T.avant], ['t-iphone', T.iphone], ['t-1', T.un], ['t-2', T.deux], ['t-3', T.trois], ['installer', T.installer], ['ouvrir', T.ouvrir], ['changer', T.changer]].forEach(function (x) { ecrire(x[0], x[1]); });
+  $('iphone').hidden = !IPHONE; $('autre').hidden = IPHONE; if (IPHONE) $('ouvrir').classList.add('clair'); installation();
   montrer();
 })();
 </script>
